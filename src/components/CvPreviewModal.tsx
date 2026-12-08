@@ -177,7 +177,7 @@ export function CvPreviewModal({ open, onClose, projects }: CvPreviewModalProps)
                 src={PROFILE.portraitUrl}
                 alt={PROFILE.fullName}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-[52%_40%]"
+                className="w-full h-full object-cover object-top"
               />
             </div>
           </div>

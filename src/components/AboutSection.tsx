@@ -24,14 +24,14 @@ export function AboutSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Left Column (~35% -> 4 cols on 12-col grid) */}
           <div className="lg:col-span-5 xl:col-span-4">
-            <div className="relative rounded-2xl overflow-hidden bg-[#F3F6EF] border border-[#3D4E29]/30 shadow-[0_24px_48px_-22px_rgba(38,50,27,0.32)] aspect-[4/5] max-w-sm mx-auto lg:max-w-none">
+            <div className="relative rounded-2xl overflow-hidden bg-[#F3F6EF] border border-[#3D4E29]/30 shadow-[0_24px_48px_-22px_rgba(38,50,27,0.32)] aspect-square max-w-sm mx-auto lg:max-w-none">
               {!portraitFailed ? (
                 <img
                   src={PROFILE.portraitUrl}
                   alt={`Portrait of ${PROFILE.fullName}`}
                   referrerPolicy="no-referrer"
                   onError={() => setPortraitFailed(true)}
-                  className="w-full h-full object-cover object-[52%_42%]"
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#2B381E] via-[#3D4E29] to-[#1D2614] p-8 text-center">

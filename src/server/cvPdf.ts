@@ -78,7 +78,7 @@ export function generateAjayCvPdfBuffer(
     const photoX = 547 - photoSize;
     const photoPath = path.resolve(
       __dirname,
-      '../../public/assets/aistudio/WhatsApp_Image_2026-12-08_at_12.03.03_PM_2c8e6d36.jpeg'
+      '../../public/assets/aistudio/WhatsApp_Image_2026-12-08_at_11.56.54_AM_e4db0540.jpeg'
     );
 
     if (fs.existsSync(photoPath)) {

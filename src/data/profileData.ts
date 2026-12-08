@@ -7,7 +7,7 @@ export const PROFILE = {
   email: 'rajaajay9865@gmail.com',
   githubUrl: 'https://github.com/rajaajay9865-commits',
   linkedinUrl: 'https://www.linkedin.com/',
-  portraitUrl: '/assets/aistudio/WhatsApp_Image_2026-12-08_at_12.03.03_PM_2c8e6d36.jpeg',
+  portraitUrl: '/assets/aistudio/WhatsApp_Image_2026-12-08_at_11.56.54_AM_e4db0540.jpeg',
   cvDownloadUrl: '/api/cv/download',
   bio: "I'm a second-year B.E. Computer Science and Engineering (AI & ML) student at Dhanalakshmi College of Engineering, Chennai (Affiliated with Anna University). My work sits at the intersection of full-stack web architecture, applied AI and document intelligence, and embedded IoT prototyping—paired with hands-on leadership managing cross-functional student engineering teams and hackathon deliveries.",
 };
