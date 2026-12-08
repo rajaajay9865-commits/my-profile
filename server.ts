@@ -1,0 +1,295 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {
+  createContactMessage,
+  createProject,
+  deleteContactMessage,
+  deleteProject,
+  listContactMessages,
+  listProjects,
+  markContactMessageRead,
+  updateProject,
+} from './src/db/queries.ts';
+import { requireAdmin, type AuthRequest } from './src/middleware/auth.ts';
+import { streamAjayCvPdf } from './src/server/cvPdf.ts';
+import {
+  isSafeWebhookUrl,
+  validateContactPayload,
+  validateProjectPayload,
+} from './src/server/validation.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(express.json({ limit: '100kb' }));
+
+// Strict CORS allowlist (never wildcard on authenticated routes)
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  return next();
+});
+
+// Rate limiting for public contact submissions and admin writes
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many messages submitted. Please wait a few minutes and try again.' },
+});
+
+const adminMutationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Rate limit exceeded. Please try again shortly.' },
+});
+
+// Health endpoint
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok', service: 'ajay-portfolio-api' });
+});
+
+// Public CV download routes
+app.get(['/api/cv/download', '/assets/Ajay_Esakki_Raja_CV.pdf'], (_req: Request, res: Response) => {
+  streamAjayCvPdf(res);
+});
+
+// Public Projects listing
+app.get('/api/projects', async (req: Request, res: Response) => {
+  try {
+    const category = typeof req.query.category === 'string' ? req.query.category.trim() : undefined;
+    const items = await listProjects(category);
+    res.json({ projects: items });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to load projects.';
+    res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: verify session & list all projects
+app.get('/api/projects/admin', requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const items = await listProjects();
+    res.json({
+      projects: items,
+      admin: {
+        email: req.user?.email ?? 'API Key Session',
+        mode: req.authMode ?? 'firebase',
+      },
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to load admin projects.';
+    res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: create project
+app.post('/api/projects', adminMutationLimiter, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const validated = validateProjectPayload(req.body ?? {}, false);
+  if (!validated.ok) {
+    return res.status(400).json({ error: validated.error });
+  }
+  try {
+    const data = validated.data;
+    const created = await createProject({
+      slug: data.slug!,
+      title: data.title!,
+      category: data.category!,
+      description: data.description!,
+      techStack: data.techStack!,
+      imageUrl: data.imageUrl ?? '',
+      githubUrl: data.githubUrl ?? '',
+      liveUrl: data.liveUrl ?? '',
+      highlights: data.highlights ?? '',
+      displayOrder: data.displayOrder ?? 10,
+    });
+    return res.status(201).json({ project: created });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to create project.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: update project
+app.put('/api/projects/:id', adminMutationLimiter, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid project ID.' });
+  }
+  const validated = validateProjectPayload(req.body ?? {}, true);
+  if (!validated.ok) {
+    return res.status(400).json({ error: validated.error });
+  }
+  try {
+    const updated = await updateProject(id, validated.data);
+    if (!updated) {
+      return res.status(404).json({ error: 'Project not found.' });
+    }
+    return res.json({ project: updated });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to update project.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: delete project
+app.delete('/api/projects/:id', adminMutationLimiter, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid project ID.' });
+  }
+  try {
+    const deleted = await deleteProject(id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Project not found.' });
+    }
+    return res.json({ deletedId: deleted.id });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to delete project.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Public Contact form submission
+app.post('/api/contact', contactLimiter, async (req: Request, res: Response) => {
+  const validated = validateContactPayload(req.body ?? {});
+  if (!validated.ok) {
+    return res.status(400).json({ error: validated.error });
+  }
+  try {
+    const saved = await createContactMessage(validated.data);
+
+    // Optional best-effort webhook notification (strictly validated external HTTPS)
+    const webhookUrl = process.env.CONTACT_WEBHOOK_URL?.trim();
+    if (webhookUrl && isSafeWebhookUrl(webhookUrl)) {
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: saved.id,
+          name: saved.name,
+          email: saved.email,
+          message: saved.message,
+          createdAt: saved.createdAt,
+        }),
+        signal: AbortSignal.timeout(4000),
+      }).catch((err) => {
+        console.warn('Optional contact webhook delivery failed:', err?.message || err);
+      });
+    }
+
+    return res.status(201).json({
+      message: 'Message sent successfully!',
+      id: saved.id,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to send message right now.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: list contact messages (paginated)
+app.get('/api/contact', requireAdmin, async (req: AuthRequest, res: Response) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 25);
+  try {
+    const result = await listContactMessages(
+      Number.isFinite(page) ? page : 1,
+      Number.isFinite(limit) ? limit : 25
+    );
+    return res.json(result);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to fetch messages.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: mark contact message read/unread
+app.patch('/api/contact/:id', adminMutationLimiter, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid message ID.' });
+  }
+  const isRead = Boolean(req.body?.isRead);
+  try {
+    const updated = await markContactMessageRead(id, isRead);
+    if (!updated) {
+      return res.status(404).json({ error: 'Message not found.' });
+    }
+    return res.json({ message: updated });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to update message.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// Protected Admin: delete contact message
+app.delete('/api/contact/:id', adminMutationLimiter, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid message ID.' });
+  }
+  try {
+    const deleted = await deleteContactMessage(id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Message not found.' });
+    }
+    return res.json({ deletedId: deleted.id });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unable to delete message.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// API 404 handler
+app.use('/api', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+async function startServer() {
+  const port = Number(process.env.PORT) || 3000;
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('/{*splat}', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Portfolio server running at http://0.0.0.0:${port}`);
+  });
+}
+
+startServer();
