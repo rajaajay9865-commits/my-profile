@@ -1,169 +1,221 @@
+import fs from 'fs';
+import path from 'path';
 import PDFDocument from 'pdfkit';
-import type { Response } from 'express';
+import { fileURLToPath } from 'url';
+import type { ProjectRecord } from '../db/schema.ts';
 
-export function streamAjayCvPdf(res: Response) {
-  const doc = new PDFDocument({
-    size: 'A4',
-    margins: { top: 44, bottom: 44, left: 48, right: 48 },
-    info: {
-      Title: 'S. Ajay Esakki Raja — Resume / CV',
-      Author: 'S. Ajay Esakki Raja',
-      Subject: 'AI & ML Engineering Student | Full-Stack & IoT Developer',
-    },
-  });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', 'attachment; filename="Ajay_Esakki_Raja_CV.pdf"');
-  doc.pipe(res);
+const FALLBACK_PROJECT_TITLES = [
+  {
+    title: 'NeuroTag Studio (Neural Studio)',
+    category: 'AI & NLP',
+    techStack: ['NLP', 'SVG Knowledge Graph', 'JavaScript', 'Node.js'],
+  },
+  {
+    title: 'FinVault-AI',
+    category: 'AI & NLP',
+    techStack: ['Agentic AI', 'Document Parsing', 'Prompt Engineering', 'Vercel'],
+  },
+  {
+    title: 'Timetable-Aware Classroom Ventilation & AC Control',
+    category: 'IoT & Hardware',
+    techStack: ['ESP32', 'Sensirion SCD30/SCD41', 'PZEM-004T', 'PIR Sensor'],
+  },
+  {
+    title: 'HydroSense 360°',
+    category: 'IoT & Hardware',
+    techStack: ['Modicon M221 PLC', 'IoT Sensors', 'AI Optimization', 'Hybrid Energy'],
+  },
+  {
+    title: 'English Symposium Portal',
+    category: 'Full-Stack',
+    techStack: ['HTML5', 'CSS3', 'JavaScript', 'Responsive UI/UX'],
+  },
+];
 
-  const accent = '#0284C7';
-  const dark = '#111827';
-  const muted = '#4B5563';
-  const rule = '#E5E7EB';
+export function generateAjayCvPdfBuffer(
+  projects?: Pick<ProjectRecord, 'title' | 'category' | 'techStack'>[]
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: 'A4',
+      margins: { top: 42, bottom: 42, left: 48, right: 48 },
+      info: {
+        Title: 'S. Ajay Esakki Raja — Curriculum Vitae',
+        Author: 'S. Ajay Esakki Raja',
+        Subject: 'AI & ML Engineering Student | Full-Stack & IoT Developer',
+      },
+    });
 
-  const sectionHeader = (title: string) => {
-    doc.moveDown(0.75);
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', (err) => reject(err));
+
+    const accent = '#3D4E29';
+    const brass = '#8B6D23';
+    const dark = '#1A2215';
+    const muted = '#4F5B46';
+    const rule = '#DCE3D4';
+
+    const sectionHeader = (title: string) => {
+      doc.moveDown(0.7);
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .fillColor(accent)
+        .text(title.toUpperCase(), { characterSpacing: 0.8 });
+      const y = doc.y + 2;
+      doc.moveTo(48, y).lineTo(547, y).strokeColor(rule).lineWidth(0.9).stroke();
+      doc.moveDown(0.42);
+    };
+
+    // Header band with Ajay's exact original photo on the top-right
+    const headerTopY = doc.y;
+    const photoSize = 78;
+    const photoX = 547 - photoSize;
+    const photoPath = path.resolve(
+      __dirname,
+      '../../public/assets/aistudio/WhatsApp_Image_2026-12-08_at_12.03.03_PM_2c8e6d36.jpeg'
+    );
+
+    if (fs.existsSync(photoPath)) {
+      try {
+        doc.save();
+        doc.roundedRect(photoX, headerTopY, photoSize, photoSize, 8).clip();
+        doc.image(photoPath, photoX, headerTopY, {
+          cover: [photoSize, photoSize],
+          align: 'center',
+          valign: 'center',
+        });
+        doc.restore();
+        doc
+          .roundedRect(photoX, headerTopY, photoSize, photoSize, 8)
+          .lineWidth(1)
+          .strokeColor(rule)
+          .stroke();
+      } catch (imgErr) {
+        console.warn('Could not embed profile photo into CV PDF:', imgErr);
+      }
+    }
+
+    const headerTextWidth = 408;
     doc
       .font('Helvetica-Bold')
-      .fontSize(10.5)
+      .fontSize(20)
+      .fillColor(dark)
+      .text('S. Ajay Esakki Raja', 48, headerTopY, { width: headerTextWidth });
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(10)
       .fillColor(accent)
-      .text(title.toUpperCase(), { characterSpacing: 0.8 });
-    const y = doc.y + 2;
-    doc.moveTo(48, y).lineTo(547, y).strokeColor(rule).lineWidth(0.8).stroke();
-    doc.moveDown(0.4);
-  };
+      .text('AI & ML Engineering Student  |  Full-Stack & IoT Developer', {
+        width: headerTextWidth,
+      });
 
-  // Header
-  doc.font('Helvetica-Bold').fontSize(20).fillColor(dark).text('S. Ajay Esakki Raja');
-  doc
-    .font('Helvetica')
-    .fontSize(10.5)
-    .fillColor(accent)
-    .text('AI & ML Engineering Student  |  Full-Stack & IoT Developer');
-  doc.moveDown(0.25);
-  doc
-    .font('Helvetica')
-    .fontSize(9)
-    .fillColor(muted)
-    .text(
-      'Chennai, Tamil Nadu, India   •   rajaajay9865@gmail.com   •   github.com/rajaajay9865-commits'
-    );
-
-  // Summary
-  sectionHeader('Profile Summary');
-  doc
-    .font('Helvetica')
-    .fontSize(9.5)
-    .fillColor(dark)
-    .text(
-      'Second-year B.E. Computer Science and Engineering (AI & ML) student at Dhanalakshmi College of Engineering, Chennai (Affiliated with Anna University). Hands-on builder spanning full-stack web architectures, NLP and document-parsing AI applications, ESP32/PLC IoT prototypes, and cross-functional technical project management.',
-      { lineGap: 2.5 }
-    );
-
-  // Education
-  sectionHeader('Education');
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(10)
-    .fillColor(dark)
-    .text('B.E. Computer Science and Engineering (AI & ML) — 2nd Year');
-  doc
-    .font('Helvetica')
-    .fontSize(9)
-    .fillColor(muted)
-    .text('Dhanalakshmi College of Engineering, Chennai (Affiliated with Anna University)');
-
-  // Technical Skills
-  sectionHeader('Technical Skills');
-  const skillGroups = [
-    ['Programming', 'Java (OOP, Swing GUI, AWT, File I/O, JDBC), C, C++, JavaScript, HTML5, CSS3, SQL'],
-    ['Full-Stack & Databases', 'Node.js, Express.js, PostgreSQL, MySQL, MongoDB, Git, GitHub, Vercel, GitHub Pages'],
-    ['AI, IoT & Automation', 'Agentic AI, Prompt Engineering, Google AI Studio, ESP32, IoT Sensors (SCD30/SCD41, PZEM-004T, PIR), Automation Anywhere, Celonis'],
-    ['Design & Tools', 'UI/UX Basics, MySQL Workbench, VS Code, Eclipse, Canva, DaVinci Resolve'],
-  ];
-  for (const [label, items] of skillGroups) {
+    doc.moveDown(0.25);
     doc
-      .font('Helvetica-Bold')
+      .font('Helvetica')
       .fontSize(9)
       .fillColor(dark)
-      .text(`${label}: `, { continued: true })
+      .text(
+        'B.E. CSE (AI & ML), 2nd Year — Dhanalakshmi College of Engineering (Affiliated with Anna University)',
+        { width: headerTextWidth }
+      );
+
+    doc.moveDown(0.2);
+    doc
       .font('Helvetica')
+      .fontSize(8.8)
       .fillColor(muted)
-      .text(items, { lineGap: 2 });
-  }
+      .text(
+        'Chennai, Tamil Nadu, India   •   rajaajay9865@gmail.com   •   github.com/rajaajay9865-commits',
+        { width: headerTextWidth }
+      );
 
-  // Experience & Leadership
-  sectionHeader('Experience & Leadership');
-  const experience = [
-    [
-      'Project Manager (Team C / Beta Team) — Profolio Internship',
-      'Jul 2026 – Aug 2026',
-      'Led developers and technical consultants, managed weekly reporting cycles, and tracked project deliverables.',
-    ],
-    [
-      'Virtual Development Intern — Cognifyz IT Solutions Pvt. Ltd.',
-      'Software Engineering',
-      'Developed and delivered software engineering project tasks for technical certification.',
-    ],
-    [
-      'Public Speaking & Workshop Delivery Team — Google Developer Groups (GDG) on Campus',
-      'Dhanalakshmi College of Engineering',
-      'Coordinated and delivered student developer workshops and technical speaking sessions.',
-    ],
-    [
-      'Team Leader (Team NEURAL KNIGHTS) — Smart India Hackathon (SIH 2026)',
-      'Leadership',
-      'Led architecture and execution of an AI-based border surveillance solution.',
-    ],
-  ];
-  for (const [role, meta, desc] of experience) {
-    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(dark).text(role);
-    doc.font('Helvetica-Oblique').fontSize(8.5).fillColor(accent).text(meta);
-    doc.font('Helvetica').fontSize(9).fillColor(muted).text(desc, { lineGap: 1.5 });
-    doc.moveDown(0.3);
-  }
+    // Ensure cursor clears the photo cleanly
+    doc.y = Math.max(doc.y + 8, headerTopY + photoSize + 10);
+    doc.x = 48;
 
-  // Selected Projects
-  sectionHeader('Selected Projects');
-  const projectsList = [
-    [
-      'NeuroTag Studio (Neural Studio) — AI & NLP',
-      'Full-stack academic NLP workbench for automatic topic tagging of student notes with interactive SVG Knowledge Graph, Flashcard & Quiz Synthesizer, and MySQL/JSON/CSV Schema Exporter.',
-    ],
-    [
-      'FinVault-AI — AI & NLP',
-      'AI-powered insurance and investment portfolio web app that parses and summarizes multi-page LIC policies and mutual fund documents (deployed on GitHub & Vercel).',
-    ],
-    [
-      'Timetable-Aware Classroom Ventilation & AC Control — IoT & Hardware',
-      'Schneider Electric 2026 prototype balancing classroom thermal comfort and AC energy using ESP32, Sensirion SCD30/SCD41 CO2 sensor, PZEM-004T energy meter, PIR sensor, and remote IoT alerts.',
-    ],
-    [
-      'HydroSense 360° — IoT & Hardware',
-      'AI- and IoT-enabled precision irrigation and hybrid energy optimization system built around a Schneider Modicon M221 PLC architecture for the Yuva Yodha Energy Tech Hackathon 2026.',
-    ],
-    [
-      'English Symposium Portal — Full-Stack',
-      'Responsive collegiate event website designed and developed for Dhanalakshmi College of Engineering.',
-    ],
-  ];
-  for (const [name, summary] of projectsList) {
-    doc.font('Helvetica-Bold').fontSize(9.2).fillColor(dark).text(name);
-    doc.font('Helvetica').fontSize(8.8).fillColor(muted).text(summary, { lineGap: 1.5 });
-    doc.moveDown(0.25);
-  }
+    // Skills & Tools
+    sectionHeader('Skills & Tools');
+    const skillGroups = [
+      ['Programming', 'Java (OOP, Swing GUI, AWT, File I/O, JDBC), C, C++, JavaScript, HTML5, CSS3, SQL'],
+      ['Full-Stack & Databases', 'Node.js, Express.js, PostgreSQL, MySQL, MongoDB, Git, GitHub, Vercel, GitHub Pages'],
+      ['AI, IoT & Automation', 'Agentic AI, Prompt Engineering, Google AI Studio, ESP32, SCD30/SCD41, PZEM-004T, PIR, Automation Anywhere, Celonis'],
+      ['Design & Tools', 'UI/UX Basics, MySQL Workbench, VS Code, Eclipse, Canva, DaVinci Resolve'],
+    ];
+    for (const [label, items] of skillGroups) {
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(9.2)
+        .fillColor(dark)
+        .text(`${label}: `, { continued: true })
+        .font('Helvetica')
+        .fillColor(muted)
+        .text(items, { lineGap: 2.2 });
+    }
 
-  // Certifications
-  sectionHeader('Certifications & Workshops');
-  const certs = [
-    'NPTEL 12-Week Certification: Programming in Java',
-    'Automation Anywhere: Essentials Automation Certification & Citizen Developer Kickstart (ICT Academy Learnathon)',
-    'Celonis: Connect AI Agent via the Agent Tool',
-    'VIT Chennai: Hands-on Workshop on Trustworthy AI & Agentic AI',
-  ];
-  for (const cert of certs) {
-    doc.font('Helvetica').fontSize(9).fillColor(dark).text(`•  ${cert}`, { lineGap: 1.5 });
-  }
+    // Roles & Experience (concise titles & organizations)
+    sectionHeader('Roles & Experience');
+    const roles = [
+      ['Project Manager (Team C / Beta Team)', 'Profolio Internship', 'Jul 2026 – Aug 2026'],
+      ['Virtual Development Intern', 'Cognifyz IT Solutions Pvt. Ltd.', 'Software Engineering'],
+      ['Public Speaking & Workshop Delivery Team', 'Google Developer Groups (GDG) on Campus, DCE', 'Campus Community'],
+      ['Team Leader (Team NEURAL KNIGHTS)', 'Smart India Hackathon (SIH 2026)', '2026'],
+    ];
+    for (const [role, org, period] of roles) {
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .fillColor(dark)
+        .text(`${role}`, { continued: true })
+        .font('Helvetica')
+        .fillColor(brass)
+        .text(`   (${period})`);
+      doc.font('Helvetica').fontSize(8.8).fillColor(muted).text(org);
+      doc.moveDown(0.28);
+    }
 
-  doc.end();
+    // Projects (Concise Titles + Category + Tools only)
+    sectionHeader('Projects');
+    const projectRows = projects && projects.length > 0 ? projects : FALLBACK_PROJECT_TITLES;
+    for (const proj of projectRows) {
+      const tools = Array.isArray(proj.techStack) ? proj.techStack.slice(0, 5).join(' · ') : '';
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .fillColor(dark)
+        .text(`•  ${proj.title}`, { continued: true })
+        .font('Helvetica')
+        .fillColor(brass)
+        .text(`  —  ${proj.category}`);
+      if (tools) {
+        doc
+          .font('Helvetica')
+          .fontSize(8.5)
+          .fillColor(muted)
+          .text(`   Tools: ${tools}`);
+      }
+      doc.moveDown(0.22);
+    }
+
+    // Certifications (including Basic SQL Completion)
+    sectionHeader('Certifications');
+    const certs = [
+      'NPTEL 12-Week Certification: Programming in Java — NPTEL / IIT Kharagpur',
+      'Essentials Automation Certification & Citizen Developer Kickstart — Automation Anywhere (ICT Academy Learnathon)',
+      'Connect AI Agent via the Agent Tool — Celonis',
+      'Hands-on Workshop on Trustworthy AI & Agentic AI — VIT Chennai',
+      'Basic SQL Completion — SQL Certification',
+    ];
+    for (const cert of certs) {
+      doc.font('Helvetica').fontSize(9.2).fillColor(dark).text(`•  ${cert}`, { lineGap: 2 });
+    }
+
+    doc.end();
+  });
 }

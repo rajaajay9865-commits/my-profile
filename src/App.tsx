@@ -68,7 +68,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white">
+    <div className="min-h-screen bg-[#FAFBF8] text-[#1A2215]">
       <Navbar activeSection={activeSection} onOpenCv={() => setCvModalOpen(true)} />
 
       <main>
@@ -85,16 +85,16 @@ export default function App() {
         <ContactSection onOpenCv={() => setCvModalOpen(true)} />
       </main>
 
-      <footer className="border-t border-[#1e1e1e] bg-[#080808] py-8">
+      <footer className="border-t border-[#222D17] bg-[#222D18] py-8">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <p className="text-xs sm:text-sm text-[#ABABAB]">
+          <p className="text-xs sm:text-sm text-[#D6E0CA]">
             © 2026 S. Ajay Esakki Raja. Built with Full-Stack Web Technologies.
           </p>
 
           <button
             type="button"
             onClick={() => setAdminModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7f7f7f] hover:text-[#00D4FF] transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-[#00D4FF]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8C7A8] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-white"
           >
             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             Project Admin

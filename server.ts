@@ -14,7 +14,7 @@ import {
   updateProject,
 } from './src/db/queries.ts';
 import { requireAdmin, type AuthRequest } from './src/middleware/auth.ts';
-import { streamAjayCvPdf } from './src/server/cvPdf.ts';
+import { generateAjayCvPdfBuffer } from './src/server/cvPdf.ts';
 import {
   isSafeWebhookUrl,
   validateContactPayload,
@@ -72,9 +72,28 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 // Public CV download routes
-app.get(['/api/cv/download', '/assets/Ajay_Esakki_Raja_CV.pdf'], (_req: Request, res: Response) => {
-  streamAjayCvPdf(res);
-});
+app.get(
+  ['/api/cv/download', '/assets/Ajay_Esakki_Raja_CV.pdf'],
+  async (_req: Request, res: Response) => {
+    try {
+      let currentProjects: Awaited<ReturnType<typeof listProjects>> | undefined;
+      try {
+        currentProjects = await listProjects();
+      } catch {
+        // Fallback to built-in project titles if DB is temporarily unavailable
+      }
+      const pdfBuffer = await generateAjayCvPdfBuffer(currentProjects);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="Ajay_Esakki_Raja_CV.pdf"');
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(pdfBuffer);
+    } catch (error) {
+      console.error('Failed to generate CV PDF:', error);
+      return res.status(500).json({ error: 'Unable to generate PDF resume right now.' });
+    }
+  }
+);
 
 // Public Projects listing
 app.get('/api/projects', async (req: Request, res: Response) => {
@@ -275,7 +294,10 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);

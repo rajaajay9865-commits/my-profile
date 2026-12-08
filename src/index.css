@@ -4,28 +4,28 @@
   --font-display: 'Outfit', system-ui, sans-serif;
   --font-sans: 'Poppins', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --color-obsidian: #080808;
-  --color-surface: #141414;
-  --color-surface-elevated: #1c1c1c;
-  --color-hairline: #262626;
-  --color-muted: #ababab;
-  --color-cyan-accent: #00d4ff;
-  --color-gold-accent: #f5b841;
+  --color-alabaster: #fafbf8;
+  --color-olive-tint: #f3f6ef;
+  --color-olive-border: #dce3d4;
+  --color-olive-ink: #1a2215;
+  --color-olive-muted: #4f5b46;
+  --color-olive-primary: #3d4e29;
+  --color-olive-deep: #2a371c;
+  --color-brass-accent: #9b7a2c;
 }
 
 @layer base {
   html {
-    background-color: #080808;
-    color: #ffffff;
+    background-color: #fafbf8;
+    color: #1a2215;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
   }
 
   body {
-    background-color: #080808;
-    color: #ffffff;
-    letter-spacing: 0.01em;
+    background-color: #fafbf8;
+    color: #1a2215;
     overflow-x: hidden;
   }
 
@@ -49,7 +49,7 @@
   bottom: -4px;
   width: 100%;
   height: 2px;
-  background-color: #00d4ff;
+  background-color: #3d4e29;
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
