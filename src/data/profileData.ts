@@ -71,12 +71,6 @@ export const EDUCATION_AND_CERTS = [
     type: 'Degree',
   },
   {
-    title: 'NPTEL 12-Week Certification: Programming in Java',
-    issuer: 'NPTEL / IIT Kharagpur',
-    detail: 'Comprehensive object-oriented design, collections, multithreading, Swing/AWT, File I/O, and JDBC.',
-    type: 'Certification',
-  },
-  {
     title: 'Essentials Automation Certification & Citizen Developer Kickstart',
     issuer: 'Automation Anywhere (ICT Academy Learnathon)',
     detail: 'Robotic Process Automation (RPA) workflow design, bot orchestration, and enterprise task automation.',

@@ -1,30 +1,54 @@
 import { useEffect, useState } from 'react';
-import { FileText, Menu, X } from 'lucide-react';
+import {
+  Award,
+  Briefcase,
+  FileText,
+  FolderKanban,
+  Home,
+  Lock,
+  Mail,
+  Menu,
+  User,
+  X,
+} from 'lucide-react';
 import { PROFILE } from '../data/profileData.ts';
 
+export type PortfolioPageId =
+  | 'home'
+  | 'about'
+  | 'services'
+  | 'portfolio'
+  | 'certifications'
+  | 'contact';
+
 interface NavbarProps {
-  activeSection: string;
+  activeSection: PortfolioPageId;
+  onSelectSection: (section: PortfolioPageId) => void;
   onOpenCv: () => void;
+  onOpenAdmin: () => void;
 }
 
-const NAV_LINKS = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'services', label: 'Services' },
-  { id: 'portfolio', label: 'Portfolio' },
-  { id: 'certifications', label: 'Certifications' },
-  { id: 'contact', label: 'Contact' },
+const NAV_ITEMS: {
+  id: PortfolioPageId;
+  label: string;
+  caption: string;
+  icon: typeof Home;
+}[] = [
+  { id: 'home', label: 'Home', caption: 'Overview & Solar Hub', icon: Home },
+  { id: 'about', label: 'About', caption: 'Profile, Skills & Team C', icon: User },
+  { id: 'services', label: 'Services', caption: 'What I Deliver', icon: Briefcase },
+  { id: 'portfolio', label: 'Portfolio', caption: 'Engineering Projects', icon: FolderKanban },
+  { id: 'certifications', label: 'Certification', caption: 'Credentials & SQL', icon: Award },
+  { id: 'contact', label: 'Contact', caption: 'Reach Out Directly', icon: Mail },
 ];
 
-export function Navbar({ activeSection, onOpenCv }: NavbarProps) {
+export function Navbar({
+  activeSection,
+  onSelectSection,
+  onOpenCv,
+  onOpenAdmin,
+}: NavbarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -35,74 +59,136 @@ export function Navbar({ activeSection, onOpenCv }: NavbarProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen]);
 
+  const handleSelect = (id: PortfolioPageId) => {
+    onSelectSection(id);
+    setDrawerOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <>
-      <header
-        className={`fixed top-0 inset-x-0 z-40 transition-all duration-200 ${
-          scrolled
-            ? 'bg-white/95 backdrop-blur-md border-b border-[#DCE3D4] shadow-[0_4px_20px_-12px_rgba(42,55,28,0.18)]'
-            : 'bg-white/88 backdrop-blur-sm border-b border-[#E8ECE2]'
-        }`}
+      {/* Desktop Executive Left Side Navigation Rail */}
+      <aside
+        aria-label="Primary side navigation"
+        className="hidden lg:flex fixed top-0 left-0 bottom-0 z-40 w-64 bg-white border-r border-[#DCE3D4] flex-col justify-between px-5 py-7 shadow-[6px_0_30px_-24px_rgba(42,55,28,0.22)]"
       >
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand wordmark */}
-          <a
-            href="#home"
-            className="font-display text-2xl font-bold tracking-tight text-[#1A2215] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D4E29] rounded"
+        <div>
+          {/* Brand Header */}
+          <button
+            type="button"
+            onClick={() => handleSelect('home')}
+            className="w-full text-left pb-6 mb-6 border-b border-[#E7EDE0] cursor-pointer group focus-visible:outline-none"
           >
-            Ajay<span className="text-[#4E6435]">.</span>
-          </a>
+            <span className="font-display text-2xl font-bold tracking-tight text-[#1A2215] block">
+              Ajay<span className="text-[#4E6435]">.</span>
+            </span>
+            <span className="text-xs font-medium text-[#5A6751] block mt-1">
+              AI &amp; ML · Full-Stack · IoT
+            </span>
+          </button>
 
-          {/* Zone 2: Clean single-line navigation links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
-          >
-            {NAV_LINKS.map((item) => {
+          {/* Categorized Navigation List */}
+          <nav className="flex flex-col gap-1.5">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
               const isActive = activeSection === item.id;
               return (
-                <a
+                <button
                   key={item.id}
-                  href={`#${item.id}`}
-                  data-active={isActive ? 'true' : 'false'}
-                  className={`nav-underline whitespace-nowrap shrink-0 transition-colors duration-150 ${
-                    isActive ? 'text-[#2A371C] font-semibold' : 'text-[#525E49] hover:text-[#1A2215]'
+                  type="button"
+                  onClick={() => handleSelect(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`group w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left transition-all duration-150 cursor-pointer border ${
+                    isActive
+                      ? 'bg-[#3D4E29] text-white border-[#3D4E29] shadow-[0_10px_24px_-14px_rgba(42,55,28,0.65)]'
+                      : 'bg-transparent text-[#33402A] border-transparent hover:bg-[#F3F6EF] hover:border-[#DCE3D4]'
                   }`}
                 >
-                  {item.label}
-                </a>
+                  <span
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      isActive
+                        ? 'bg-white/15 text-[#F0CE75]'
+                        : 'bg-[#EEF2E7] text-[#3D4E29] group-hover:bg-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-tight">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`block text-[11px] truncate mt-0.5 ${
+                        isActive ? 'text-[#D6E3C9]' : 'text-[#67755E]'
+                      }`}
+                    >
+                      {item.caption}
+                    </span>
+                  </span>
+                </button>
               );
             })}
           </nav>
+        </div>
 
-          {/* Zone 3: Single primary action (desktop) + mobile menu trigger */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenCv}
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#3D4E29] hover:bg-[#2A371C] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D4E29] focus-visible:ring-offset-2"
-            >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-              Download CV
-            </button>
+        {/* Bottom Actions: Untouched Download CV + Admin */}
+        <div className="pt-5 border-t border-[#E7EDE0] space-y-3">
+          <button
+            type="button"
+            onClick={onOpenCv}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#3D4E29] hover:bg-[#2A371C] rounded-xl transition-colors cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            Download CV
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={drawerOpen}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#DCE3D4] bg-[#F5F7F2] text-[#1A2215] hover:border-[#3D4E29] transition-colors cursor-pointer"
-            >
-              <Menu className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium text-[#64715A] hover:text-[#1A2215] transition-colors cursor-pointer"
+          >
+            <Lock className="w-3 h-3" aria-hidden="true" />
+            Project Admin
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile & Tablet Top Header Bar */}
+      <header className="lg:hidden fixed top-0 inset-x-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-[#DCE3D4] px-5 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => handleSelect('home')}
+          className="font-display text-2xl font-bold tracking-tight text-[#1A2215] cursor-pointer"
+        >
+          Ajay<span className="text-[#4E6435]">.</span>
+        </button>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenCv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#3D4E29] hover:bg-[#2A371C] rounded-lg transition-colors cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            Download CV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={drawerOpen}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#DCE3D4] bg-[#F5F7F2] text-[#1A2215] hover:border-[#3D4E29] transition-colors cursor-pointer"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      {/* Responsive slide-out right-side mobile drawer */}
+      {/* Mobile Slide-Out Side Navigation Drawer */}
       <div
         aria-hidden={!drawerOpen}
-        className={`fixed inset-0 z-50 md:hidden transition-opacity duration-200 ${
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
           drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
@@ -113,13 +199,13 @@ export function Navbar({ activeSection, onOpenCv }: NavbarProps) {
         <aside
           role="dialog"
           aria-modal="true"
-          aria-label="Mobile Navigation"
-          className={`absolute top-0 right-0 h-full w-72 max-w-[82vw] bg-white border-l border-[#DCE3D4] p-6 flex flex-col justify-between transition-transform duration-200 ease-out ${
-            drawerOpen ? 'translate-x-0' : 'translate-x-full'
+          aria-label="Side Navigation"
+          className={`absolute top-0 left-0 h-full w-72 max-w-[82vw] bg-white border-r border-[#DCE3D4] p-6 flex flex-col justify-between transition-transform duration-200 ease-out ${
+            drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
           <div>
-            <div className="flex items-center justify-between pb-6 border-b border-[#E5EAE0]">
+            <div className="flex items-center justify-between pb-5 border-b border-[#E5EAE0]">
               <span className="font-display text-xl font-bold text-[#1A2215]">
                 {PROFILE.brand.slice(0, -1)}
                 <span className="text-[#4E6435]">.</span>
@@ -128,44 +214,61 @@ export function Navbar({ activeSection, onOpenCv }: NavbarProps) {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#DCE3D4] text-[#4F5B46] hover:text-[#1A2215] hover:border-[#3D4E29] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#DCE3D4] text-[#4F5B46] hover:text-[#1A2215] hover:border-[#3D4E29] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <nav className="mt-6 flex flex-col gap-1">
-              {NAV_LINKS.map((item) => {
+            <nav className="mt-5 flex flex-col gap-1.5">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
                 const isActive = activeSection === item.id;
                 return (
-                  <a
+                  <button
                     key={item.id}
-                    href={`#${item.id}`}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`px-3 py-3 rounded-lg text-base font-medium transition-colors ${
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'text-[#2A371C] bg-[#EEF2E7] font-semibold'
-                        : 'text-[#4F5B46] hover:text-[#1A2215] hover:bg-[#F5F7F2]'
+                        ? 'bg-[#3D4E29] text-white font-semibold'
+                        : 'text-[#3F4A38] hover:bg-[#F3F6EF]'
                     }`}
                   >
-                    {item.label}
-                  </a>
+                    <Icon
+                      className={`w-4 h-4 ${isActive ? 'text-[#F0CE75]' : 'text-[#3D4E29]'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="text-sm">{item.label}</span>
+                  </button>
                 );
               })}
             </nav>
           </div>
 
-          <div className="pt-6 border-t border-[#E5EAE0]">
+          <div className="pt-5 border-t border-[#E5EAE0] space-y-2.5">
             <button
               type="button"
               onClick={() => {
                 setDrawerOpen(false);
                 onOpenCv();
               }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#3D4E29] hover:bg-[#2A371C] rounded-lg transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#3D4E29] hover:bg-[#2A371C] rounded-xl transition-colors cursor-pointer"
             >
               <FileText className="w-4 h-4" aria-hidden="true" />
               Download CV
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDrawerOpen(false);
+                onOpenAdmin();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-[#64715A] hover:text-[#1A2215] cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              Project Admin
             </button>
           </div>
         </aside>

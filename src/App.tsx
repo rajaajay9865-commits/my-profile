@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AboutSection } from './components/AboutSection.tsx';
 import { AdminModal } from './components/AdminModal.tsx';
 import { CertificationsSection } from './components/CertificationsSection.tsx';
 import { ContactSection } from './components/ContactSection.tsx';
 import { CvPreviewModal } from './components/CvPreviewModal.tsx';
 import { HeroSection } from './components/HeroSection.tsx';
-import { Navbar } from './components/Navbar.tsx';
+import { LeadershipShowcase } from './components/LeadershipShowcase.tsx';
+import { Navbar, type PortfolioPageId } from './components/Navbar.tsx';
 import { PortfolioSection } from './components/PortfolioSection.tsx';
 import { ServicesSection } from './components/ServicesSection.tsx';
 import type { Project } from './types/portfolio.ts';
 
-const SECTION_IDS = ['home', 'about', 'services', 'portfolio', 'certifications', 'contact'];
-
 export default function App() {
-  const [activeSection, setActiveSection] = useState('home');
+  const [activePage, setActivePage] = useState<PortfolioPageId>('home');
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectsError, setProjectsError] = useState<string | null>(null);
@@ -44,63 +43,76 @@ export default function App() {
     fetchProjects();
   }, [fetchProjects]);
 
-  useEffect(() => {
-    const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      Boolean
-    ) as HTMLElement[];
-
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+  const handleNavigate = useCallback((page: PortfolioPageId) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   return (
     <div className="min-h-screen bg-[#FAFBF8] text-[#1A2215]">
-      <Navbar activeSection={activeSection} onOpenCv={() => setCvModalOpen(true)} />
+      <Navbar
+        activeSection={activePage}
+        onSelectSection={handleNavigate}
+        onOpenCv={() => setCvModalOpen(true)}
+        onOpenAdmin={() => setAdminModalOpen(true)}
+      />
 
-      <main>
-        <HeroSection onOpenCv={() => setCvModalOpen(true)} />
-        <AboutSection />
-        <ServicesSection />
-        <PortfolioSection
-          projects={projects}
-          loading={projectsLoading}
-          error={projectsError}
-          onRetry={fetchProjects}
-        />
-        <CertificationsSection />
-        <ContactSection onOpenCv={() => setCvModalOpen(true)} />
-      </main>
+      {/* Main Content Workspace offset cleanly beside Left Side Navigation on desktop */}
+      <div className="lg:pl-64 pt-16 lg:pt-0 min-h-screen flex flex-col justify-between">
+        <main className="flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activePage}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {activePage === 'home' && (
+                <HeroSection
+                  onOpenCv={() => setCvModalOpen(true)}
+                  onNavigateSection={handleNavigate}
+                />
+              )}
 
-      <footer className="border-t border-[#222D17] bg-[#222D18] py-8">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <p className="text-xs sm:text-sm text-[#D6E0CA]">
-            © 2026 S. Ajay Esakki Raja. Built with Full-Stack Web Technologies.
-          </p>
+              {activePage === 'about' && (
+                <>
+                  <AboutSection />
+                  <LeadershipShowcase />
+                </>
+              )}
 
-          <button
-            type="button"
-            onClick={() => setAdminModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8C7A8] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-white"
-          >
-            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-            Project Admin
-          </button>
-        </div>
-      </footer>
+              {activePage === 'services' && <ServicesSection />}
+
+              {activePage === 'portfolio' && (
+                <PortfolioSection
+                  projects={projects}
+                  loading={projectsLoading}
+                  error={projectsError}
+                  onRetry={fetchProjects}
+                />
+              )}
+
+              {activePage === 'certifications' && <CertificationsSection />}
+
+              {activePage === 'contact' && (
+                <ContactSection onOpenCv={() => setCvModalOpen(true)} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        <footer className="border-t border-[#DCE3D4] bg-white py-5 px-5 sm:px-8">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p className="text-xs text-[#5A6751]">
+              © 2026 S. Ajay Esakki Raja. Built with Full-Stack Web Technologies.
+            </p>
+            <p className="text-xs text-[#7B876F]">
+              Dhanalakshmi College of Engineering · Affiliated with Anna University
+            </p>
+          </div>
+        </footer>
+      </div>
 
       <CvPreviewModal
         open={cvModalOpen}

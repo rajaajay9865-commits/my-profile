@@ -10,6 +10,7 @@ import {
   Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/profileData.ts';
+import { GraphicalText } from './GraphicalText.tsx';
 
 interface ContactSectionProps {
   onOpenCv: () => void;
@@ -74,15 +75,19 @@ export function ContactSection({ onOpenCv }: ContactSectionProps) {
   };
 
   return (
-    <section id="contact" className="py-24 sm:py-28 border-t border-[#E2E8DA] bg-[#F4F7F0]">
+    <section id="contact" className="py-16 sm:py-20 bg-[#F4F7F0] min-h-[calc(100vh-5rem)]">
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Left Column (~35% -> 5 cols) */}
           <div className="lg:col-span-5">
             <p className="text-sm font-semibold text-[#4E6435] mb-2">Contact</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1A2215] tracking-tight mb-4">
-              Let&apos;s connect.
-            </h2>
+            <GraphicalText
+              as="h2"
+              text="Let's connect."
+              highlightText="connect."
+              className="font-display text-3xl sm:text-4xl font-bold text-[#1A2215] tracking-tight mb-4"
+              delay={0.08}
+            />
             <p className="text-[#4B5743] text-[15px] leading-relaxed mb-8">
               Open to software engineering internships, AI/ML collaborations, IoT prototyping, and campus technical workshops.
             </p>
