@@ -10,6 +10,7 @@ import { LeadershipShowcase } from './components/LeadershipShowcase.tsx';
 import { Navbar, type PortfolioPageId } from './components/Navbar.tsx';
 import { PortfolioSection } from './components/PortfolioSection.tsx';
 import { ServicesSection } from './components/ServicesSection.tsx';
+import { FALLBACK_PROJECTS } from './data/profileData.ts';
 import type { Project } from './types/portfolio.ts';
 
 export default function App() {
@@ -25,15 +26,19 @@ export default function App() {
     setProjectsError(null);
     try {
       const response = await fetch('/api/projects');
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to load projects.');
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
+        throw new Error('Portfolio API unavailable');
       }
-      setProjects(Array.isArray(data.projects) ? data.projects : []);
-    } catch (err: unknown) {
-      setProjectsError(
-        err instanceof Error ? err.message : 'Unable to reach the portfolio API.'
-      );
+      const data = await response.json();
+      if (Array.isArray(data.projects) && data.projects.length > 0) {
+        setProjects(data.projects);
+      } else {
+        setProjects(FALLBACK_PROJECTS);
+      }
+    } catch {
+      setProjects(FALLBACK_PROJECTS);
+      setProjectsError(null);
     } finally {
       setProjectsLoading(false);
     }

@@ -9,6 +9,7 @@ import {
   createProject,
   deleteContactMessage,
   deleteProject,
+  getFallbackSeedProjects,
   listContactMessages,
   listProjects,
   markContactMessageRead,
@@ -96,15 +97,15 @@ app.get(
   }
 );
 
-// Public Projects listing
+// Public Projects listing (with resilient fallback if DB is temporarily cold)
 app.get('/api/projects', async (req: Request, res: Response) => {
+  const category = typeof req.query.category === 'string' ? req.query.category.trim() : undefined;
   try {
-    const category = typeof req.query.category === 'string' ? req.query.category.trim() : undefined;
     const items = await listProjects(category);
     res.json({ projects: items });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unable to load projects.';
-    res.status(500).json({ error: message });
+    console.warn('Serving fallback seed projects because DB query failed:', error);
+    res.json({ projects: getFallbackSeedProjects(category) });
   }
 });
 

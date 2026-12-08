@@ -27,12 +27,12 @@ export function GraphicalText({
         return (
           <motion.span
             key={`${word}-${idx}`}
-            initial={{ opacity: 0, y: 20, rotateX: 38 }}
+            initial={{ opacity: 0, y: 18, rotateX: 34 }}
             whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{
               duration: 0.48,
-              delay: delay + idx * 0.055,
+              delay: delay + idx * 0.05,
               ease: [0.16, 1, 0.3, 1],
             }}
             className={`inline-block origin-bottom ${

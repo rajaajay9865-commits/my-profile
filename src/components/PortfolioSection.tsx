@@ -79,6 +79,14 @@ function isSafeHttpUrl(url: string): boolean {
   }
 }
 
+function resolveProjectImage(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/src/assets/images/project_')) {
+    return url.replace('/src/assets/images/', '/assets/projects/');
+  }
+  return url;
+}
+
 export function PortfolioSection({
   projects,
   loading,
@@ -471,17 +479,17 @@ export function PortfolioSection({
         {!loading && !error && filteredProjects.length > 0 && viewMode === 'cards' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map((project, index) => {
-              const showFallback = !project.imageUrl || failedImages[project.id];
+              const resolvedImage = resolveProjectImage(project.imageUrl);
+              const showFallback = !resolvedImage || failedImages[project.id];
               const safeGithub = isSafeHttpUrl(project.githubUrl) ? project.githubUrl : '';
               const safeLive = isSafeHttpUrl(project.liveUrl) ? project.liveUrl : '';
 
               return (
                 <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.12 }}
-                  transition={{ duration: 0.35, delay: Math.min(index * 0.06, 0.25) }}
+                  key={`${selectedCategory}-${project.id}`}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: Math.min(index * 0.06, 0.28) }}
                   className="h-full"
                 >
                   <TiltCard3D className="h-full">
@@ -490,7 +498,7 @@ export function PortfolioSection({
                       <div className="relative aspect-[4/3] overflow-hidden bg-[#1D2616]">
                         {!showFallback ? (
                           <img
-                            src={project.imageUrl}
+                            src={resolvedImage}
                             alt={project.title}
                             referrerPolicy="no-referrer"
                             onError={() =>
@@ -639,9 +647,9 @@ export function PortfolioSection({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[16/9] bg-[#1D2616] overflow-hidden shrink-0">
-              {selectedProject.imageUrl && !failedImages[selectedProject.id] ? (
+              {resolveProjectImage(selectedProject.imageUrl) && !failedImages[selectedProject.id] ? (
                 <img
-                  src={selectedProject.imageUrl}
+                  src={resolveProjectImage(selectedProject.imageUrl)}
                   alt={selectedProject.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"

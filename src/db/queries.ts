@@ -11,6 +11,14 @@ import {
 
 export const OWNER_ADMIN_EMAIL = 'rajaajay9865@gmail.com';
 
+export function normalizeProjectImageUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/src/assets/images/project_')) {
+    return url.replace('/src/assets/images/', '/assets/projects/');
+  }
+  return url;
+}
+
 export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updatedAt'>[] = [
   {
     slug: 'neurotag-studio',
@@ -19,7 +27,7 @@ export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updated
     description:
       'Full-stack academic NLP workbench for automatic topic tagging of student notes, featuring an interactive SVG Knowledge Graph, Flashcard & Quiz Synthesizer, and MySQL/JSON/CSV Schema Exporter.',
     techStack: ['NLP', 'SVG Knowledge Graph', 'JavaScript', 'Node.js', 'MySQL / JSON / CSV', 'GitHub Pages'],
-    imageUrl: '/src/assets/images/project_neurotag_studio_1796707459433.jpg',
+    imageUrl: '/assets/projects/project_neurotag_studio_1796707459433.jpg',
     githubUrl: 'https://github.com/rajaajay9865-commits',
     liveUrl: 'https://rajaajay9865-commits.github.io',
     highlights: 'Automated note taxonomy, concept graph rendering, and multi-format study schema exports.',
@@ -32,7 +40,7 @@ export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updated
     description:
       'AI-powered insurance and investment portfolio web app that parses and summarizes multi-page LIC policies and mutual fund documents into structured financial insights.',
     techStack: ['Agentic AI', 'Document Parsing', 'Prompt Engineering', 'Full-Stack Web', 'Vercel'],
-    imageUrl: '/src/assets/images/project_finvault_ai_1796707458416.jpg',
+    imageUrl: '/assets/projects/project_finvault_ai_1796707458416.jpg',
     githubUrl: 'https://github.com/rajaajay9865-commits',
     liveUrl: '',
     highlights: 'Multi-page LIC & mutual fund PDF parsing with structured maturity, premium, and coverage summaries.',
@@ -45,7 +53,7 @@ export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updated
     description:
       'Automated thermal balancing prototype built for the Schneider Electric 2026 program using ESP32, Sensirion SCD30/SCD41 CO2 sensor, PZEM-004T energy meter, PIR sensor, and remote IoT alerts.',
     techStack: ['ESP32', 'Sensirion SCD30/SCD41', 'PZEM-004T', 'PIR Sensor', 'IoT Telemetry'],
-    imageUrl: '/src/assets/images/project_smart_classroom_iot_1796707459496.jpg',
+    imageUrl: '/assets/projects/project_smart_classroom_iot_1796707459496.jpg',
     githubUrl: 'https://github.com/rajaajay9865-commits',
     liveUrl: '',
     highlights: 'Schneider Electric 2026 prototype balancing classroom air quality and AC power load by timetable occupancy.',
@@ -58,7 +66,7 @@ export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updated
     description:
       'AI- and IoT-enabled precision irrigation and hybrid energy optimization system built around a Schneider Modicon M221 PLC architecture for the Yuva Yodha Energy Tech Hackathon 2026.',
     techStack: ['Modicon M221 PLC', 'IoT Sensors', 'AI Optimization', 'Hybrid Solar-Grid', 'Automation'],
-    imageUrl: '/src/assets/images/project_hydrosense_360_1796707461474.jpg',
+    imageUrl: '/assets/projects/project_hydrosense_360_1796707461474.jpg',
     githubUrl: 'https://github.com/rajaajay9865-commits',
     liveUrl: '',
     highlights: 'Yuva Yodha Energy Tech Hackathon 2026 entry unifying precision water scheduling with hybrid solar power.',
@@ -71,13 +79,36 @@ export const SEED_PROJECTS: Omit<NewProjectRecord, 'id' | 'createdAt' | 'updated
     description:
       'Responsive collegiate event website designed and developed for Dhanalakshmi College of Engineering featuring schedules, event guidelines, and seamless student registration navigation.',
     techStack: ['HTML5', 'CSS3', 'JavaScript', 'Responsive UI/UX', 'GitHub'],
-    imageUrl: '/src/assets/images/project_english_symposium_1796707460656.jpg',
+    imageUrl: '/assets/projects/project_english_symposium_1796707460656.jpg',
     githubUrl: 'https://github.com/rajaajay9865-commits',
     liveUrl: '',
     highlights: 'Built for Dhanalakshmi College of Engineering to streamline symposium discovery across mobile and desktop.',
     displayOrder: 5,
   },
 ];
+
+export function getFallbackSeedProjects(category?: string): ProjectRecord[] {
+  const now = new Date();
+  const mapped: ProjectRecord[] = SEED_PROJECTS.map((item, idx) => ({
+    id: idx + 1,
+    slug: item.slug,
+    title: item.title,
+    category: item.category,
+    description: item.description,
+    techStack: item.techStack,
+    imageUrl: item.imageUrl ?? '',
+    githubUrl: item.githubUrl ?? '',
+    liveUrl: item.liveUrl ?? '',
+    highlights: item.highlights ?? '',
+    displayOrder: item.displayOrder ?? idx + 1,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  if (category && category !== 'All') {
+    return mapped.filter((p) => p.category === category);
+  }
+  return mapped;
+}
 
 export async function getOrCreateUser(uid: string, email: string) {
   try {
@@ -128,17 +159,22 @@ export async function ensureSeedProjects(): Promise<void> {
 export async function listProjects(category?: string): Promise<ProjectRecord[]> {
   try {
     await ensureSeedProjects();
-    if (category && category !== 'All') {
-      return await db
-        .select()
-        .from(projects)
-        .where(eq(projects.category, category))
-        .orderBy(asc(projects.displayOrder), desc(projects.createdAt));
-    }
-    return await db
-      .select()
-      .from(projects)
-      .orderBy(asc(projects.displayOrder), desc(projects.createdAt));
+    const rows =
+      category && category !== 'All'
+        ? await db
+            .select()
+            .from(projects)
+            .where(eq(projects.category, category))
+            .orderBy(asc(projects.displayOrder), desc(projects.createdAt))
+        : await db
+            .select()
+            .from(projects)
+            .orderBy(asc(projects.displayOrder), desc(projects.createdAt));
+
+    return rows.map((row) => ({
+      ...row,
+      imageUrl: normalizeProjectImageUrl(row.imageUrl),
+    }));
   } catch (error) {
     console.error('Database project query failed:', error);
     throw new Error('Unable to load portfolio projects right now.', { cause: error });

@@ -1,3 +1,5 @@
+import type { Project } from '../types/portfolio.ts';
+
 export const PROFILE = {
   brand: 'Ajay.',
   fullName: 'S. Ajay Esakki Raja',
@@ -126,22 +128,95 @@ export const SERVICES = [
 export const PRESET_THUMBNAILS = [
   {
     label: 'NeuroTag Studio Visual',
-    url: '/src/assets/images/project_neurotag_studio_1796707459433.jpg',
+    url: '/assets/projects/project_neurotag_studio_1796707459433.jpg',
   },
   {
     label: 'FinVault-AI Visual',
-    url: '/src/assets/images/project_finvault_ai_1796707458416.jpg',
+    url: '/assets/projects/project_finvault_ai_1796707458416.jpg',
   },
   {
     label: 'Smart Classroom IoT Visual',
-    url: '/src/assets/images/project_smart_classroom_iot_1796707459496.jpg',
+    url: '/assets/projects/project_smart_classroom_iot_1796707459496.jpg',
   },
   {
     label: 'HydroSense 360° Visual',
-    url: '/src/assets/images/project_hydrosense_360_1796707461474.jpg',
+    url: '/assets/projects/project_hydrosense_360_1796707461474.jpg',
   },
   {
     label: 'English Symposium Visual',
-    url: '/src/assets/images/project_english_symposium_1796707460656.jpg',
+    url: '/assets/projects/project_english_symposium_1796707460656.jpg',
+  },
+];
+
+export const FALLBACK_PROJECTS: Project[] = [
+  {
+    id: 1,
+    slug: 'neurotag-studio',
+    title: 'NeuroTag Studio (Neural Studio)',
+    category: 'AI & NLP',
+    description:
+      'Full-stack academic NLP workbench for automatic topic tagging of student notes, featuring an interactive SVG Knowledge Graph, Flashcard & Quiz Synthesizer, and MySQL/JSON/CSV Schema Exporter.',
+    techStack: ['NLP', 'SVG Knowledge Graph', 'JavaScript', 'Node.js', 'MySQL / JSON / CSV', 'GitHub Pages'],
+    imageUrl: '/assets/projects/project_neurotag_studio_1796707459433.jpg',
+    githubUrl: 'https://github.com/rajaajay9865-commits',
+    liveUrl: 'https://rajaajay9865-commits.github.io',
+    highlights: 'Automated note taxonomy, concept graph rendering, and multi-format study schema exports.',
+    displayOrder: 1,
+  },
+  {
+    id: 2,
+    slug: 'finvault-ai',
+    title: 'FinVault-AI',
+    category: 'AI & NLP',
+    description:
+      'AI-powered insurance and investment portfolio web app that parses and summarizes multi-page LIC policies and mutual fund documents into structured financial insights.',
+    techStack: ['Agentic AI', 'Document Parsing', 'Prompt Engineering', 'Full-Stack Web', 'Vercel'],
+    imageUrl: '/assets/projects/project_finvault_ai_1796707458416.jpg',
+    githubUrl: 'https://github.com/rajaajay9865-commits',
+    liveUrl: '',
+    highlights: 'Multi-page LIC & mutual fund PDF parsing with structured maturity, premium, and coverage summaries.',
+    displayOrder: 2,
+  },
+  {
+    id: 3,
+    slug: 'timetable-classroom-ventilation',
+    title: 'Timetable-Aware Classroom Ventilation & AC Control',
+    category: 'IoT & Hardware',
+    description:
+      'Automated thermal balancing prototype built for the Schneider Electric 2026 program using ESP32, Sensirion SCD30/SCD41 CO2 sensor, PZEM-004T energy meter, PIR sensor, and remote IoT alerts.',
+    techStack: ['ESP32', 'Sensirion SCD30/SCD41', 'PZEM-004T', 'PIR Sensor', 'IoT Telemetry'],
+    imageUrl: '/assets/projects/project_smart_classroom_iot_1796707459496.jpg',
+    githubUrl: 'https://github.com/rajaajay9865-commits',
+    liveUrl: '',
+    highlights: 'Schneider Electric 2026 prototype balancing classroom air quality and AC power load by timetable occupancy.',
+    displayOrder: 3,
+  },
+  {
+    id: 4,
+    slug: 'hydrosense-360',
+    title: 'HydroSense 360°',
+    category: 'IoT & Hardware',
+    description:
+      'AI- and IoT-enabled precision irrigation and hybrid energy optimization system built around a Schneider Modicon M221 PLC architecture for the Yuva Yodha Energy Tech Hackathon 2026.',
+    techStack: ['Modicon M221 PLC', 'IoT Sensors', 'AI Optimization', 'Hybrid Solar-Grid', 'Automation'],
+    imageUrl: '/assets/projects/project_hydrosense_360_1796707461474.jpg',
+    githubUrl: 'https://github.com/rajaajay9865-commits',
+    liveUrl: '',
+    highlights: 'Yuva Yodha Energy Tech Hackathon 2026 entry unifying precision water scheduling with hybrid solar power.',
+    displayOrder: 4,
+  },
+  {
+    id: 5,
+    slug: 'english-symposium-portal',
+    title: 'English Symposium Portal',
+    category: 'Full-Stack',
+    description:
+      'Responsive collegiate event website designed and developed for Dhanalakshmi College of Engineering featuring schedules, event guidelines, and seamless student registration navigation.',
+    techStack: ['HTML5', 'CSS3', 'JavaScript', 'Responsive UI/UX', 'GitHub'],
+    imageUrl: '/assets/projects/project_english_symposium_1796707460656.jpg',
+    githubUrl: 'https://github.com/rajaajay9865-commits',
+    liveUrl: '',
+    highlights: 'Built for Dhanalakshmi College of Engineering to streamline symposium discovery across mobile and desktop.',
+    displayOrder: 5,
   },
 ];
