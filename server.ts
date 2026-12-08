@@ -79,10 +79,12 @@ app.get(
   async (_req: Request, res: Response) => {
     try {
       let currentProjects: Awaited<ReturnType<typeof listProjects>> | undefined;
-      try {
-        currentProjects = await listProjects();
-      } catch {
-        // Fallback to built-in project titles if DB is temporarily unavailable
+      if (process.env.SQL_HOST || process.env.DATABASE_URL) {
+        try {
+          currentProjects = await listProjects();
+        } catch {
+          // Fallback to built-in project titles if DB is temporarily unavailable
+        }
       }
       const pdfBuffer = await generateAjayCvPdfBuffer(currentProjects);
       res.setHeader('Content-Type', 'application/pdf');
@@ -97,15 +99,18 @@ app.get(
   }
 );
 
-// Public Projects listing (with resilient fallback if DB is temporarily cold)
+// Public Projects listing (with instant resilient fallback when DB is not configured or cold)
 app.get('/api/projects', async (req: Request, res: Response) => {
   const category = typeof req.query.category === 'string' ? req.query.category.trim() : undefined;
+  if (!process.env.SQL_HOST && !process.env.DATABASE_URL) {
+    return res.json({ projects: getFallbackSeedProjects(category) });
+  }
   try {
     const items = await listProjects(category);
-    res.json({ projects: items });
+    return res.json({ projects: items });
   } catch (error: unknown) {
     console.warn('Serving fallback seed projects because DB query failed:', error);
-    res.json({ projects: getFallbackSeedProjects(category) });
+    return res.json({ projects: getFallbackSeedProjects(category) });
   }
 });
 
@@ -369,4 +374,8 @@ export class ErrorOverlay extends HTMLElement {}
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
